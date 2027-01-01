@@ -23,26 +23,106 @@ Proxmox VE host 한 대의 현황과 보안 취약점을 한 화면에 보여 �
 
 ## 설치
 
-host의 root 셸에서 실행
+모든 명령은 host의 root 셸에서 실행. PVE 웹 UI에서는 `<node 이름> > Shell`
+
+### 1. 준비
+
+- PVE 버전 확인: 웹 UI의 `<node 이름> > Summary` 또는 아래 명령. 9.2.31 이상 필요
+
+  ```sh
+  pveversion
+  ```
+
+- 버전이 낮으면 먼저 업데이트: 웹 UI의 `<node 이름> > Updates`에서 `Refresh` 후 `Upgrade`, 또는 아래 명령
+
+  ```sh
+  apt update && apt full-upgrade
+  ```
+
+### 2. 내려받기
+
+- 최신 파일을 현재 폴더에 내려받아 압축 해제
+
+  ```sh
+  wget -nv -O- https://github.com/kevin110419/PVE-dashboard-simple/archive/refs/heads/main.tar.gz | tar xz
+  ```
+
+- 압축을 푼 폴더로 이동
+
+  ```sh
+  cd PVE-dashboard-simple-main
+  ```
+
+- root 권한으로 실행하는 스크립트이므로 실행 전에 내용 확인 권장. `q`를 누르면 종료
+
+  ```sh
+  less install.sh
+  ```
+
+### 3. 설치 스크립트 실행
 
 ```sh
-curl -fsSL https://github.com/kevin110419/PVE-dashboard-simple/archive/refs/heads/main.tar.gz | tar xz
-cd PVE-dashboard-simple-main
 bash install.sh
 ```
 
-1. 조회에 사용할 PVE 계정을 목록에서 선택하거나 새로 생성. root 계정은 선택 불가
-2. 계정의 최소 권한 확인. 더 많은 권한을 가진 계정도 사용 가능
+1. PVE 조회에 사용할 계정의 번호 입력
+   - 권장: `새 계정 만들기`를 선택하고 이름 입력. `dashboard`를 입력하면 `dashboard@pve` 생성. 비밀번호가 없어 웹 UI에 로그인할 수 없는 계정
+   - 기존 계정: 아래 최소 권한이 필요하며 더 많은 권한이 있어도 사용 가능. root 계정은 목록에 표시되지 않음
 
    | 경로 | 권한 | 용도 |
    |---|---|---|
    | `/nodes/<node 이름>` | `Sys.Audit` | 시스템 현황, 업데이트 목록 |
    | `/vms` | `VM.Audit` | VM/CT 현황 |
 
-3. 계정에 조회 전용 API 토큰을 만들어 등록하고 서비스 시작
-4. 브라우저에서 `http://<host의 IP>:8090` 접속
+2. 이후 과정은 자동 진행: 조회 전용 API 토큰 등록, 프로그램 복사, 서비스 시작, 조회 시험
+3. `설치 완료`가 표시되면 성공
 
-`install.sh`를 다시 실행하면 계정을 다시 등록하고 프로그램을 갱신. 이전 토큰은 새 토큰을 등록한 뒤 삭제
+### 4. 접속 허용 범위 설정
+
+로그인 절차가 없으므로 접속할 기기를 방화벽에서 제한
+
+- PVE 방화벽을 사용하는 경우: 웹 UI의 `<node 이름> > Firewall > Add`에서 허용 규칙 추가
+
+  | 항목 | 값 |
+  |---|---|
+  | Direction | `in` |
+  | Action | `ACCEPT` |
+  | Source | 접속할 기기의 IP |
+  | Protocol | `tcp` |
+  | Dest. port | `8090` |
+  | Enable | 선택 |
+
+- 내부망 전체를 허용하는 규칙이 이미 있는 경우: 그 규칙보다 위에 8090 포트의 `DROP` 규칙을 추가하고, 위의 `ACCEPT` 규칙은 `DROP` 규칙보다 위에 배치. 규칙은 위에서부터 차례로 적용
+- PVE 방화벽을 사용하지 않는 경우: 같은 내부망의 모든 기기에서 접속 가능
+
+### 5. 확인
+
+- 브라우저에서 `http://<host의 IP>:8090` 접속
+- 시작 직후에는 공지를 내려받는 동안 보안 정보가 `확인 중`으로 표시되며, 받은 뒤 1분 안에 자동 갱신
+- 서비스 상태 확인. `active (running)`이면 정상
+
+  ```sh
+  systemctl status pve-dashboard-simple
+  ```
+
+- 압축을 푼 폴더는 삭제 가능
+
+### 갱신
+
+- 2번과 3번을 다시 실행하고 사용하던 계정 선택
+- 새 토큰을 등록한 뒤 이전 토큰은 자동 삭제
+
+### 문제 해결
+
+| 표시 | 확인할 내용 |
+|---|---|
+| `계정에 다음 권한이 없음` | 웹 UI의 `Datacenter > Permissions > Add > User Permission`에서 Path `/`, Role `PVEAuditor`로 권한을 추가한 뒤 다시 실행 |
+| `새 토큰을 만들지 못함` | 바로 위에 표시된 PVE 오류와 웹 UI의 `Datacenter > Options > API Token Policy` |
+| `대시보드가 PVE를 조회하지 못함` | `journalctl -u pve-dashboard-simple -n 30`으로 최근 기록 30줄 확인 |
+| 브라우저에서 연결되지 않음 | 4번의 방화벽 규칙. 주소는 `https`가 아닌 `http` |
+| `허용되지 않은 접속` | 도메인 대신 host의 IP로 접속 |
+| 보안 정보 `확인 실패` | host에서 인터넷으로 나가는 HTTPS(TCP 443)와 DNS 허용 여부. 10분마다 자동 재시도하며, 계속 실패하면 위 `journalctl` 명령으로 원인 확인 |
+| 업데이트 목록 `확인 실패` | PVE 버전이 9.2.31 이상인지 여부 |
 
 ## 보안
 
@@ -85,3 +165,8 @@ systemctl daemon-reload
 ```sh
 python3 -m unittest
 ```
+
+## 라이선스
+
+- 프로그램: [MIT](LICENSE)
+- IBM Plex Sans KR 글꼴: [SIL Open Font License 1.1](web/IBMPlexSansKR-LICENSE.txt)
