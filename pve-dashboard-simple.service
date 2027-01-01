@@ -1,0 +1,37 @@
+[Unit]
+Description=PVE host 현황과 보안 취약점 조회 대시보드
+After=network-online.target pvedaemon.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 -I /usr/local/lib/pve-dashboard-simple/server.py
+LoadCredential=token:/etc/pve-dashboard-simple/token
+Restart=on-failure
+RestartSec=10
+
+# 실행할 때만 존재하는 일반 권한 계정 사용. host 파일 쓰기와 권한 상승 차단
+DynamicUser=yes
+CapabilityBoundingSet=
+ProtectHome=yes
+ProtectProc=invisible
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+# VM/CT 설정과 저장소 접근 차단
+InaccessiblePaths=-/etc/pve -/var/lib/vz -/mnt -/media
+MemoryMax=384M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target

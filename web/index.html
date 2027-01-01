@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PVE 현황</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1 id="name">PVE 현황</h1>
+  <p id="about"></p>
+  <p id="updated"></p>
+  <p id="stale-live" class="stale" role="status" hidden>PVE 응답 없음. 마지막으로 받은 값 표시 중</p>
+  <p id="stale-history" class="stale" role="status" hidden>24시간 기록을 새로 받지 못함</p>
+  <p id="stale-security" class="stale" role="status" hidden>보안 정보를 새로 받지 못함. 표시 중인 값이 있으면 이전 확인 결과</p>
+</header>
+<main>
+  <section class="summary" aria-label="요약">
+    <div id="tile-patch"><h2>패치가 나온 취약점</h2><strong>확인 중</strong><p></p></div>
+    <div id="tile-updates"><h2>대기 중인 업데이트</h2><strong>확인 중</strong><p></p></div>
+    <div id="tile-guests"><h2>VM/CT</h2><strong>확인 중</strong><p></p></div>
+  </section>
+
+  <nav id="tabs" aria-label="분류">
+    <a href="#system">시스템 <span id="high-system" class="flag"></span></a>
+    <a href="#vm-ct">VM/CT <span id="high-vm-ct" class="flag"></span></a>
+    <a href="#security">보안</a>
+  </nav>
+
+  <div id="panels">
+  <section id="panel-system" aria-labelledby="h-node">
+    <h2 id="h-node" class="unseen">시스템</h2>
+    <div class="system">
+      <div class="strips">
+        <div class="strip head"><span>현재</span><span class="span">최근 24시간</span><span id="at">확인 중</span></div>
+        <div class="strip"><div class="now"><h3>CPU</h3><div id="now-cpu" class="gauge"></div></div><div id="trace-cpu" class="trace"></div><p id="read-cpu" class="read"></p></div>
+        <div class="strip"><div class="now"><h3>메모리</h3><div id="now-memory" class="gauge"></div></div><div id="trace-memory" class="trace"></div><p id="read-memory" class="read"></p></div>
+        <div class="strip"><div class="now"><h3>부하 평균</h3><div id="now-load" class="gauge"></div></div><div id="trace-load" class="trace"></div><p id="read-load" class="read"></p></div>
+        <div class="strip"><div class="now"><h3>네트워크</h3><p class="label">위쪽 수신, 아래쪽 송신</p></div><div id="trace-network" class="trace"></div><p id="read-network" class="read"></p></div>
+        <div class="strip foot"><div id="axis" aria-hidden="true"></div></div>
+      </div>
+      <div class="others">
+        <div><h3>루트 디스크</h3><div id="now-rootfs" class="gauge"></div></div>
+        <div><h3>swap</h3><div id="now-swap" class="gauge"></div></div>
+        <div><h3>I/O 대기</h3><div id="now-wait" class="gauge"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-vm-ct" aria-labelledby="h-guests" hidden>
+    <h2 id="h-guests" class="unseen">VM/CT</h2>
+    <nav id="nodes" aria-label="host" hidden></nav>
+    <table>
+      <thead><tr><th>상태</th><th>ID</th><th>이름</th><th>종류</th><th>CPU</th><th>메모리</th><th>디스크</th><th>가동 시간</th></tr></thead>
+      <tbody id="guests"></tbody>
+    </table>
+  </section>
+
+  <section id="panel-security" aria-labelledby="h-security" hidden>
+    <h2 id="h-security" class="unseen">보안</h2>
+    <p id="sources">확인 중</p>
+
+    <details>
+      <summary><h3 id="updates-title">대기 중인 업데이트</h3></summary>
+      <table>
+        <thead><tr><th>패키지</th><th>현재</th><th>새 버전</th><th>출처</th><th>설명</th></tr></thead>
+        <tbody id="updates"></tbody>
+      </table>
+    </details>
+    <p id="command" hidden><span>업데이트 명령(host의 root 권한 필요)</span> <code>apt update &amp;&amp; apt full-upgrade</code></p>
+
+    <h3>취약점 <span id="count" role="status"></span></h3>
+    <div id="filters" role="search" aria-label="취약점 필터">
+      <label>상태
+        <select name="state">
+          <option value="">전체</option>
+          <option value="patch">패치 있음</option>
+          <option value="check">직접 확인</option>
+          <option value="none">패치 없음</option>
+        </select>
+      </label>
+      <label>출처
+        <select name="source">
+          <option value="">전체</option>
+          <option>Proxmox</option>
+          <option>Debian</option>
+        </select>
+      </label>
+      <label>대시보드 의존성
+        <select name="dependency">
+          <option value="">전체</option>
+          <option value="true">의존성만</option>
+          <option value="false">의존성 제외</option>
+        </select>
+      </label>
+      <label>검색
+        <input name="text" type="search" placeholder="번호, 패키지, 내용">
+      </label>
+    </div>
+    <table class="pinned">
+      <thead><tr><th>상태</th><th>출처</th><th>취약점</th><th>설치된 패키지</th><th>패치 버전</th><th>대시보드 의존성</th><th>내용</th></tr></thead>
+      <tbody id="vulnerabilities"></tbody>
+    </table>
+  </section>
+  </div>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
